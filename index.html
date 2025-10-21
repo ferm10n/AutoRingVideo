@@ -59,13 +59,17 @@
         const video1 = document.getElementById('video1');
         const video2 = document.getElementById('video2');
         
-        // Set up both videos to loop
+        // Set up both videos (no loop)
         video1.src = 'ring.mp4';
-        video1.loop = true;
+        video1.playbackRate = 1.5;
         video2.src = 'VCR.mp4';
-        video2.loop = true;
+        video2.playbackRate = 0.5;
 
         console.log('Videos configured:', { video1: video1.src, video2: video2.src });
+
+        // Track which video is currently visible ('video1' or 'video2')
+        let currentState = 'video1';
+        let timer = null;
 
         // Function to get random duration between 3-8 seconds
         function getRandomDuration() {
@@ -74,27 +78,50 @@
             return duration;
         }
 
-        // Function to switch which video is visible
-        function switchVideo() {
-            // Toggle hidden class to switch z-index
-            video1.classList.toggle('hidden');
-            video2.classList.toggle('hidden');
+        // Function to change state and switch which video is visible
+        function changeState(newState = null) {
+            // Clear existing timer
+            if (timer) {
+                clearTimeout(timer);
+            }
             
-            const visibleVideo = video1.classList.contains('hidden') ? 'VCR.mp4' : 'ring.mp4';
-            console.log(`Switched to: ${visibleVideo}`);
+            // Switch to the specified state or toggle to the other video
+            currentState = newState !== null ? newState : (currentState === 'video1' ? 'video2' : 'video1');
+            
+            if (currentState === 'video1') {
+                video1.classList.remove('hidden');
+                video2.classList.add('hidden');
+                console.log('Switched to: ring.mp4');
+            } else {
+                video1.classList.add('hidden');
+                video2.classList.remove('hidden');
+                console.log('Switched to: VCR.mp4');
+            }
             
             // Schedule next switch
-            setTimeout(switchVideo, getRandomDuration());
+            timer = setTimeout(changeState, getRandomDuration());
         }
+
+        // Add ended event listeners to both videos
+        video1.addEventListener('ended', () => {
+            console.log('ring.mp4 ended');
+            video1.currentTime = 0;
+            video1.play();
+            changeState('video2');
+        });
+        video2.addEventListener('ended', () => {
+            console.log('VCR.mp4 ended');
+            video2.currentTime = 0;
+            video2.play();
+            changeState('video1');
+        });
 
         // Initialize - both videos start playing
         function init() {
             console.log('Initializing...');
-            
             // Start video2 hidden
             video2.classList.add('hidden');
             console.log('Starting with: ring.mp4 visible');
-            
             // Play both videos
             video1.play().then(() => {
                 console.log('ring.mp4 playing');
@@ -102,9 +129,8 @@
             video2.play().then(() => {
                 console.log('VCR.mp4 playing (hidden)');
             });
-            
             // Schedule first switch
-            setTimeout(switchVideo, getRandomDuration());
+            setTimeout(changeState, getRandomDuration());
         }
 
         // Start when page loads
